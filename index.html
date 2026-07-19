@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dunia Wang Bijak - Kinder Klub</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Quicksand -->
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      font-family: 'Quicksand', sans-serif;
+      background-color: #f3f7fc;
+      user-select: none;
+    }
+    
+    /* Duolingo-style 3D tactile buttons & cards */
+    .btn-3d {
+      transition: all 0.1s ease;
+      position: relative;
+    }
+    .btn-3d:active {
+      transform: translateY(4px);
+      border-bottom-width: 2px !important;
+    }
+    
+    /* Custom bounce animations */
+    @keyframes bob {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-8px) rotate(1deg); }
+    }
+    .animate-bob {
+      animation: bob 3s ease-in-out infinite;
+    }
+
+    @keyframes wave {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(12deg); }
+    }
+    .animate-wave {
+      transform-origin: bottom right;
+      animation: wave 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse-soft {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+    }
+    .animate-pulse-soft {
+      animation: pulse-soft 2s ease-in-out infinite;
+    }
+
+    /* Eye blinking animation */
+    @keyframes blink {
+      0%, 90%, 100% { transform: scaleY(1); }
+      95% { transform: scaleY(0.1); }
+    }
+    .animate-blink {
+      transform-origin: center;
+      animation: blink 4s infinite;
+    }
+
+    /* Custom scrollbar for history panel */
+    ::-webkit-scrollbar {
+      width: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 10px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between overflow-x-hidden pb-4">
+
+  <!-- Main Game Container -->
+  <main class="flex-grow flex items-center justify-center p-3 md:p-6">
+    <div class="w-full max-w-4xl bg-white rounded-[2rem] border-4 border-slate-200 shadow-2xl overflow-hidden relative min-h-[620px] flex flex-col justify-between">
+      
+      <!-- Top Dynamic Header -->
+      <div id="game-header" class="hidden p-4 border-b-4 border-slate-100 flex flex-col gap-3 bg-white sticky top-0 z-10">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <button id="btn-back" class="btn-3d bg-[#ff8d85] border-b-6 border-red-500 text-white font-extrabold px-5 py-2.5 rounded-2xl flex items-center gap-1 active:translate-y-[4px]">
+            <i data-lucide="arrow-left" class="w-5 h-5"></i> Menu
+          </button>
+          
+          <!-- Live Score Tracker -->
+          <div class="flex gap-2 items-center font-bold text-sm">
+            <span class="text-xs font-bold text-slate-400 mr-1 uppercase tracking-wider">Skor Semasa:</span>
+            <div class="flex items-center gap-1 bg-green-50 border-2 border-green-200 text-[#7ecc49] px-3 py-1.5 rounded-full font-black shadow-sm" id="live-score-correct">
+              <i data-lucide="check-circle" class="w-4 h-4"></i> <span id="val-correct">0</span>
+            </div>
+            <div class="flex items-center gap-1 bg-red-50 border-2 border-red-200 text-[#ff8d85] px-3 py-1.5 rounded-full font-black shadow-sm" id="live-score-wrong">
+              <i data-lucide="x-circle" class="w-4 h-4"></i> <span id="val-wrong">0</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Progress Tracker Gaya Duolingo (Visual dots representing each question) -->
+        <div class="w-full bg-slate-50 border border-slate-200 rounded-2xl p-2.5 flex flex-col gap-1.5">
+          <div class="flex justify-between items-center text-xs font-black text-slate-500 px-1">
+            <span id="progress-text">Soalan 1 dari 10</span>
+            <span id="live-percentage" class="text-[#7ecc49]">0% Selesai</span>
+          </div>
+          <!-- Dots Container -->
+          <div id="progress-dots" class="flex flex-wrap gap-1.5 justify-start items-center px-1">
+            <!-- Dynamic dots will be loaded here -->
+          </div>
+        </div>
+      </div>
+
+      <!-- Content Views Router -->
+      <div id="main-content" class="p-4 md:p-8 flex-grow flex flex-col justify-center">
+        <!-- Inside contents are dynamically generated -->
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Footer Copyright (Kinder Klub Branding) -->
+  <footer class="text-center text-slate-400 text-xs font-bold tracking-wide mt-1">
+    Made by Kinder Klub
+  </footer>
+
+  <!-- Modal Dialog For Confirmation -->
+  <div id="modal-confirm" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-3xl border-4 border-slate-200 max-w-md w-full p-6 text-center shadow-2xl">
+      <h3 class="text-2xl font-extrabold text-slate-800 mb-4">Kembali ke Menu Utama?</h3>
+      <p class="text-slate-500 font-bold mb-6">Adakah anda pasti mahu berhenti? Markah permainan semasa ini tidak akan disimpan.</p>
+      <div class="flex gap-4">
+        <button id="modal-cancel" class="btn-3d flex-1 bg-slate-300 border-b-6 border-slate-400 text-slate-700 font-extrabold py-3.5 rounded-2xl">Sambung Main</button>
+        <button id="modal-yes" class="btn-3d flex-1 bg-[#ff8d85] border-b-6 border-red-500 text-white font-extrabold py-3.5 rounded-2xl">Ya, Berhenti</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Alert Toast -->
+  <div id="toast" class="hidden fixed top-5 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-6 py-3.5 rounded-full shadow-lg font-bold z-50 flex items-center gap-2 transition-all duration-300 transform scale-95 opacity-0">
+    <i data-lucide="info" class="w-5 h-5 text-yellow-400"></i>
+    <span id="toast-text">Sila lengkapkan maklumat dahulu!</span>
+  </div>
+
+  <!-- Synthesizer Sound Engine -->
+  <script>
+    const SoundFX = {
+      ctx: null,
+      init() {
+        if (!this.ctx) {
+          this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+      },
+      playClick() {
+        this.init();
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.frequency.setValueAtTime(450, this.ctx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(150, this.ctx.currentTime + 0.1);
+        gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.1);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.1);
+      },
+      playCorrect() {
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const playTone = (freq, start, duration) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.12, start);
+          gain.gain.exponentialRampToValueAtTime(0.01, start + duration);
+          osc.start(start);
+          osc.stop(start + duration);
+        };
+        playTone(523.25, now, 0.12); // C5
+        playTone(659.25, now + 0.08, 0.12); // E5
+        playTone(783.99, now + 0.16, 0.28); // G5
+      },
+      playWrong() {
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const playTone = (freq, start, duration) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.frequency.setValueAtTime(freq, start);
+          gain.gain.setValueAtTime(0.15, start);
+          gain.gain.exponentialRampToValueAtTime(0.01, start + duration);
+          osc.start(start);
+          osc.stop(start + duration);
+        };
+        playTone(220, now, 0.15); // A3
+        playTone(180, now + 0.1, 0.25); // F3
+      },
+      playTimerTick() {
+        this.init();
+        if (!this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.frequency.setValueAtTime(900, this.ctx.currentTime);
+        gain.gain.setValueAtTime(0.06, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.06);
+        osc.start();
+        osc.stop(this.ctx.currentTime + 0.06);
+      }
+    };
+  </script>
+
+  <!-- Mascot Generator -->
+  <script>
+    const Mascot = {
+      render(mood = 'happy', bubbleText = '') {
+        let faceExpression = `
+          <!-- Eyes -->
+          <ellipse cx="65" cy="80" rx="7" ry="10" fill="#1e293b" class="animate-blink" />
+          <ellipse cx="115" cy="80" rx="7" ry="10" fill="#1e293b" class="animate-blink" />
+          <!-- Cheeks -->
+          <circle cx="53" cy="90" r="8" fill="#ff8d85" opacity="0.6" />
+          <circle cx="127" cy="90" r="8" fill="#ff8d85" opacity="0.6" />
+          <!-- Smile -->
+          <path d="M 80 92 Q 90 102 100 92" stroke="#1e293b" stroke-width="4" stroke-linecap="round" fill="none" />
+        `;
+
+        if (mood === 'thinking') {
+          faceExpression = `
+            <!-- Curious Eyes -->
+            <path d="M 58 82 Q 65 74 72 82" stroke="#1e293b" stroke-width="4" stroke-linecap="round" fill="none" />
+            <path d="M 108 82 Q 115 74 122 82" stroke="#1e293b" stroke-width="4" stroke-linecap="round" fill="none" />
+            <!-- Cheeks -->
+            <circle cx="53" cy="90" r="8" fill="#ff8d85" opacity="0.4" />
+            <circle cx="127" cy="90" r="8" fill="#ff8d85" opacity="0.4" />
+            <!-- Mouth O -->
+            <circle cx="90" cy="96" r="6" fill="#1e293b" />
+          `;
+        } else if (mood === 'correct') {
+          faceExpression = `
+            <!-- Happy Eyes -->
+            <path d="M 55 82 Q 65 70 75 82" stroke="#1e293b" stroke-width="5" stroke-linecap="round" fill="none" />
+            <path d="M 105 82 Q 115 70 125 82" stroke="#1e293b" stroke-width="5" stroke-linecap="round" fill="none" />
+            <!-- Rosy Cheeks -->
+            <circle cx="53" cy="95" r="9" fill="#e05194" opacity="0.7" />
+            <circle cx="127" cy="95" r="9" fill="#e05194" opacity="0.7" />
+            <!-- Happy Mouth -->
+            <path d="M 80 92 Q 90 112 100 92 Z" fill="#1e293b" />
+          `;
+        } else if (mood === 'wrong') {
+          faceExpression = `
+            <!-- Closed Sad Eyes -->
+            <path d="M 58 84 Q 65 92 72 84" stroke="#1e293b" stroke-width="4" stroke-linecap="round" fill="none" />
+            <path d="M 108 84 Q 115 92 122 84" stroke="#1e293b" stroke-width="4" stroke-linecap="round" fill="none" />
+            <!-- Sweat Drop -->
+            <path d="M 132 65 C 132 65 137 75 132 80 C 129 82 127 78 127 75 Z" fill="#6acccc" />
+            <!-- Sad Mouth -->
+            <path d="M 82 100 Q 90 92 98 100" stroke="#1e293b" stroke-width="4" stroke-linecap="round" fill="none" />
+          `;
+        }
+
+        return `
+          <div class="flex flex-col md:flex-row items-center justify-center gap-4 animate-bob my-4">
+            <!-- Animated Mascot SVG -->
+            <div class="relative w-32 h-32 flex-shrink-0">
+              <svg viewBox="0 0 180 180" class="w-full h-full">
+                <!-- Hair Ears -->
+                <path d="M 40 45 Q 25 15 50 25" stroke="#1e293b" stroke-width="6" fill="#eb96eb" stroke-linejoin="round" />
+                <path d="M 140 45 Q 155 15 130 25" stroke="#1e293b" stroke-width="6" fill="#eb96eb" stroke-linejoin="round" />
+                
+                <!-- Main Body -->
+                <rect x="30" y="35" width="120" height="110" rx="55" ry="50" fill="#6acccc" stroke="#1e293b" stroke-width="6" />
+                
+                <!-- Belly Patch -->
+                <ellipse cx="90" cy="115" rx="35" ry="25" fill="#ffffff" stroke="#1e293b" stroke-width="3" />
+                
+                <!-- Coin Logo on Belly -->
+                <circle cx="90" cy="115" r="12" fill="#fad000" stroke="#1e293b" stroke-width="2" />
+                <text x="90" y="120" font-family="Quicksand" font-weight="extrabold" font-size="13" fill="#1e293b" text-anchor="middle">RM</text>
+                
+                <!-- Eyes & Face Details -->
+                ${faceExpression}
+                
+                <!-- Cute Feet -->
+                <circle cx="60" cy="148" r="15" fill="#ff9933" stroke="#1e293b" stroke-width="5" />
+                <circle cx="120" cy="148" r="15" fill="#ff9933" stroke="#1e293b" stroke-width="5" />
+                
+                <!-- Arms waving -->
+                <g class="animate-wave">
+                  <path d="M 145 100 Q 170 110 160 90" stroke="#1e293b" stroke-width="6" fill="none" stroke-linecap="round" />
+                </g>
+                <path d="M 35 100 Q 10 110 20 90" stroke="#1e293b" stroke-width="6" fill="none" stroke-linecap="round" />
+              </svg>
+            </div>
+
+            <!-- Speech Bubble (Duolingo Style) -->
+            ${bubbleText ? `
+              <div class="relative bg-white border-4 border-slate-200 text-slate-700 font-extrabold p-4 rounded-2xl max-w-xs shadow-md">
+                <div class="absolute left-1/2 -top-3 md:-left-3 md:top-1/2 -translate-x-1/2 md:-translate-y-1/2 rotate-45 w-6 h-6 bg-white border-l-4 border-t-4 border-slate-200"></div>
+                <p class="relative z-10 text-sm leading-relaxed">${bubbleText}</p>
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+    };
+  </script>
+
+  <!-- Vector Malaysia Currency Generator (Highly realistic SVG rendering) -->
+  <script>
+    const CashRenderer = {
+      drawBanknote(value, widthClass = "w-32 h-18") {
+        let color = "bg-blue-600 text-white";
+        let textVal = "RM 1";
+        let pattern = "✦";
+        let motif = "Wau Bulan";
+        
+        switch (value) {
+          case 'RM1':
+            color = "bg-blue-500 text-white";
+            textVal = "RM 1";
+            pattern = "✦";
+            motif = "Wau Bulan";
+            break;
+          case 'RM5':
+            color = "bg-[#7ecc49] text-white";
+            textVal = "RM 5";
+            pattern = "✿";
+            motif = "Burung Kenyalang";
+            break;
+          case 'RM10':
+            color = "bg-[#ff8d85] text-white";
+            textVal = "RM 10";
+            pattern = "✪";
+            motif = "Bunga Raya";
+            break;
+          case 'RM20':
+            color = "bg-[#ff9933] text-white";
+            textVal = "RM 20";
+            pattern = "✺";
+            motif = "Penyu Karah";
+            break;
+          case 'RM50':
+            color = "bg-[#6acccc] text-slate-800";
+            textVal = "RM 50";
+            pattern = "✤";
+            motif = "Kelapa Sawit";
+            break;
+          case 'RM100':
+            color = "bg-[#eb96eb] text-slate-800";
+            textVal = "RM 100";
+            pattern = "۞";
+            motif = "Gunung Kinabalu";
+            break;
+        }
+
+        return `
+          <div class="${widthClass} ${color} rounded-lg border-2 border-slate-800 shadow-md p-1.5 flex flex-col justify-between relative overflow-hidden select-none transition duration-200 hover:scale-105">
+            <div class="absolute inset-0 opacity-10 flex items-center justify-center text-3xl">${pattern}</div>
+            <div class="flex justify-between items-center text-[7px] tracking-tight font-black uppercase">
+              <span>Bank Negara Malaysia</span>
+              <span>${pattern}</span>
+            </div>
+            <div class="flex justify-around items-center my-0.5">
+              <div class="w-5 h-5 rounded-full border border-current opacity-30 flex items-center justify-center text-[6px]">👤</div>
+              <span class="text-[6px] font-bold opacity-60">${motif}</span>
+            </div>
+            <div class="flex justify-between items-end">
+              <span class="text-[9px] font-semibold">${pattern}</span>
+              <span class="text-sm font-black tracking-tight leading-none">${textVal}</span>
+            </div>
+          </div>
+        `;
+      },
+
+      drawCoin(value, sizeClass = "w-12 h-12") {
+        let color = "bg-yellow-100 border-yellow-500 text-yellow-700";
+        let textVal = "50";
+        let detail = "SEN";
+        
+        switch (value) {
+          case '50sen':
+            color = "bg-yellow-100 border-yellow-500 text-yellow-700";
+            textVal = "50";
+            detail = "SEN";
+            break;
+          case '20sen':
+            color = "bg-amber-100 border-amber-500 text-amber-700";
+            textVal = "20";
+            detail = "SEN";
+            break;
+          case '10sen':
+            color = "bg-slate-100 border-slate-400 text-slate-600";
+            textVal = "10";
+            detail = "SEN";
+            break;
+          case '5sen':
+            color = "bg-slate-200 border-slate-300 text-slate-500";
+            textVal = "5";
+            detail = "SEN";
+            break;
+        }
+
+        return `
+          <div class="${sizeClass} ${color} rounded-full border-2 flex flex-col items-center justify-center shadow-md font-extrabold relative transition duration-200 hover:scale-110">
+            <div class="absolute inset-0.5 rounded-full border border-dashed border-current opacity-20"></div>
+            <span class="text-[6px] leading-none opacity-40">✿</span>
+            <span class="text-xs leading-none">${textVal}</span>
+            <span class="text-[6px] leading-none uppercase">${detail}</span>
+          </div>
+        `;
+      },
+
+      renderCashList(cashArray) {
+        if (!cashArray || cashArray.length === 0) return '';
+        let html = '<div class="flex flex-wrap gap-2 justify-center items-center my-3 p-3 bg-slate-50 rounded-2xl border-2 border-slate-100 max-w-md mx-auto">';
+        cashArray.forEach(item => {
+          if (item.includes('RM')) {
+            html += this.drawBanknote(item);
+          } else if (item.includes('sen')) {
+            html += this.drawCoin(item);
+          }
+        });
+        html += '</div>';
+        return html;
+      }
+    };
+  </script>
+
+  <!-- Items and Problem-Solving Illustrations Renderer -->
+  <script>
+    const ItemRenderer = {
+      drawItem(name, priceStr) {
+        let itemIcon = "✏️";
+        let color = "bg-[#6acccc]";
+        
+        switch(name.toLowerCase()) {
+          case 'pensel': itemIcon = "✏️"; color = "bg-[#fad000]"; break;
+          case 'buku': itemIcon = "📖"; color = "bg-[#ff9933]"; break;
+          case 'aiskrim': itemIcon = "🍦"; color = "bg-[#ff8d85]"; break;
+          case 'bola': itemIcon = "⚽"; color = "bg-[#eb96eb]"; break;
+          case 'pemadam': itemIcon = "🧼"; color = "bg-[#6acccc]"; break;
+          case 'pembaris': itemIcon = "📏"; color = "bg-[#7ecc49]"; break;
+          case 'tabung': itemIcon = "🏺"; color = "bg-[#e05194]"; break;
+          case 'mainan': itemIcon = "🚗"; color = "bg-blue-400"; break;
+          case 'epal': itemIcon = "🍎"; color = "bg-red-400"; break;
+          case 'susu': itemIcon = "🥛"; color = "bg-slate-300"; break;
+        }
+
+        const priceBadgeHtml = (priceStr && priceStr.trim() !== "") ? `
+          <span class="text-xs font-black text-slate-900 bg-yellow-100 px-2.5 py-0.5 rounded-full mt-1 shadow-sm">
+            ${priceStr}
+          </span>
+        ` : '';
+
+        return `
+          <div class="flex flex-col items-center p-3 bg-white border-4 border-slate-200 rounded-[1.5rem] shadow-sm w-24 transition-transform duration-200 hover:scale-105">
+            <div class="${color} w-14 h-14 rounded-full flex items-center justify-center text-3xl mb-1 shadow-inner">
+              ${itemIcon}
+            </div>
+            <span class="text-[11px] font-black text-slate-700 capitalize tracking-wide text-center leading-tight">${name}</span>
+            ${priceBadgeHtml}
+          </div>
+        `;
+      }
+    };
+  </script>
+
+  <!-- Question Engine (Ensuring 100% Unique Questions & Correct Real RM Breakdowns) -->
+  <script>
+    const QuestionEngine = {
+      breakdownRinggit(amount) {
+        let rem = amount;
+        const notes = [];
+        const denoms = [100, 50, 20, 10, 5, 1];
+        for (let d of denoms) {
+          while (rem >= d) {
+            notes.push(`RM${d}`);
+            rem -= d;
+          }
+        }
+        return notes;
+      },
+
+      breakdownSen(amount) {
+        let rem = amount;
+        const coins = [];
+        const denoms = [50, 20, 10, 5];
+        for (let d of denoms) {
+          while (rem >= d) {
+            coins.push(`${d}sen`);
+            rem -= d;
+          }
+        }
+        return coins;
+      },
+
+      generatePool(categories, difficulty, count) {
+        const questions = [];
+        const generatedTexts = new Set();
+        
+        const names = ["Siti", "Ali", "Chong", "Raju", "Hana", "Devi", "Zafri", "Aina", "Danish", "Adib"];
+        const toys = ["mainan", "bola", "buku", "pensel", "pemadam", "pembaris", "aiskrim", "epal", "susu"];
+
+        const generators = {
+          'tambah': [
+            () => {
+              const a = QuestionEngine.randRange(1, 10, difficulty);
+              const b = QuestionEngine.randRange(1, 10, difficulty);
+              const sum = a + b;
+              return {
+                category: 'Tambah Wang',
+                questionText: `Hitung hasil tambah wang berikut:\nRM${a} + RM${b} = ?`,
+                cashVisuals: [...QuestionEngine.breakdownRinggit(a), ...QuestionEngine.breakdownRinggit(b)],
+                options: QuestionEngine.makeOptions(`RM${sum}`, [`RM${sum+1}`, `RM${Math.max(1, sum-1)}`, `RM${sum+2}`]),
+                correctAnswer: `RM${sum}`,
+                explanation: `RM${a} tambah RM${b} bersamaan dengan RM${sum}.`
+              };
+            },
+            () => {
+              const cents = [10, 20, 30, 40, 50];
+              const a = cents[Math.floor(Math.random() * cents.length)];
+              const b = cents[Math.floor(Math.random() * cents.length)];
+              const sum = a + b;
+              return {
+                category: 'Tambah Wang',
+                questionText: `Tambahkan nilai syiling berikut:\n${a} sen + ${b} sen = ?`,
+                cashVisuals: [...QuestionEngine.breakdownSen(a), ...QuestionEngine.breakdownSen(b)],
+                options: QuestionEngine.makeOptions(`${sum} sen`, [`${sum+5} sen`, `${Math.max(5, sum-10)} sen`, `${sum+15} sen`]),
+                correctAnswer: `${sum} sen`,
+                explanation: `${a} sen + ${b} sen bersamaan dengan ${sum} sen.`
+              };
+            },
+            () => {
+              const name = names[Math.floor(Math.random() * names.length)];
+              const a = QuestionEngine.randRange(5, 40, difficulty);
+              const b = QuestionEngine.randRange(3, 20, difficulty);
+              const sum = a + b;
+              return {
+                category: 'Tambah Wang',
+                questionText: `${name} ada RM${a}. Kakak beri lagi RM${b}. Berapakah jumlah wang ${name} sekarang?`,
+                cashVisuals: [...QuestionEngine.breakdownRinggit(a), ...QuestionEngine.breakdownRinggit(b)],
+                options: QuestionEngine.makeOptions(`RM${sum}`, [`RM${sum+2}`, `RM${Math.max(1, sum-2)}`, `RM${sum+5}`]),
+                correctAnswer: `RM${sum}`,
+                explanation: `RM${a} + RM${b} = RM${sum}.`
+              };
+            },
+            () => {
+              const name = names[Math.floor(Math.random() * names.length)];
+              const item1 = toys[Math.floor(Math.random() * (toys.length / 2))];
+              const item2 = toys[Math.floor(Math.random() * (toys.length / 2)) + Math.floor(toys.length / 2)];
+              const p1 = QuestionEngine.randRange(2, 12, difficulty);
+              const p2 = QuestionEngine.randRange(2, 10, difficulty);
+              const sum = p1 + p2;
+              return {
+                category: 'Tambah Wang',
+                questionText: `${name} beli 1 ${item1} berharga RM${p1} dan 1 ${item2} berharga RM${p2}. Berapakah jumlah harga pembelian itu?`,
+                items: [
+                  { name: item1, price: `RM${p1}` },
+                  { name: item2, price: `RM${p2}` }
+                ],
+                options: QuestionEngine.makeOptions(`RM${sum}`, [`RM${sum+1}`, `RM${Math.max(1, sum-1)}`, `RM${sum+3}`]),
+                correctAnswer: `RM${sum}`,
+                explanation: `Satu ${item1} (RM${p1}) ditambah satu ${item2} (RM${p2}) berjumlah RM${sum}.`
+              };
+            }
+          ],
+          'tolak': [
+            () => {
+              const a = QuestionEngine.randRange(15, 50, difficulty);
+              const b = QuestionEngine.randRange(2, 12, difficulty);
+              const diff = a - b;
+              return {
+                category: 'Tolak Wang',
+                questionText: `Selesaikan ayat matematik tolak wang ini:\nRM${a} - RM${b} = ?`,
+                cashVisuals: QuestionEngine.breakdownRinggit(a),
+                options: QuestionEngine.makeOptions(`RM${diff}`, [`RM${diff+1}`, `RM${diff-1}`, `RM${diff+2}`]),
+                correctAnswer: `RM${diff}`,
+                explanation: `RM${a} tolak RM${b} ialah RM${diff}.`
+              };
+            },
+            () => {
+              const name = names[Math.floor(Math.random() * names.length)];
+              const item = toys[Math.floor(Math.random() * toys.length)];
+              const pocket = QuestionEngine.randRange(15, 50, difficulty);
+              const cost = QuestionEngine.randRange(3, 14, difficulty);
+              const bal = pocket - cost;
+              return {
+                category: 'Tolak Wang',
+                questionText: `${name} ada wang saku RM${pocket}. Dia beli 1 ${item} berharga RM${cost}. Berapakah baki wangnya sekarang?`,
+                items: [
+                  { name: item, price: `RM${cost}` }
+                ],
+                options: QuestionEngine.makeOptions(`RM${bal}`, [`RM${bal+2}`, `RM${Math.max(1, bal-2)}`, `RM${bal+5}`]),
+                correctAnswer: `RM${bal}`,
+                explanation: `Wang asal RM${pocket} ditolak harga ${item} (RM${cost}) berbaki sebanyak RM${bal}.`
+              };
+            }
+          ],
+          'tambahtolak': [
+            () => {
+              const a = QuestionEngine.randRange(25, 60, difficulty);
+              const b = QuestionEngine.randRange(5, 15, difficulty);
+              const c = QuestionEngine.randRange(2, 12, difficulty);
+              const ans = a - b + c;
+              return {
+                category: 'Tambah dan Tolak Wang',
+                questionText: `Selesaikan pengiraan wang bergabung ini:\nRM${a} - RM${b} + RM${c} = ?`,
+                cashVisuals: QuestionEngine.breakdownRinggit(a),
+                options: QuestionEngine.makeOptions(`RM${ans}`, [`RM${ans+3}`, `RM${Math.max(1, ans-3)}`, `RM${ans+5}`]),
+                correctAnswer: `RM${ans}`,
+                explanation: `Lakukan tolak dahulu: RM${a} - RM${b} = RM${a-b}. Seterusnya tambah RM${c} mendapat RM${ans}.`
+              };
+            },
+            () => {
+              const name = names[Math.floor(Math.random() * names.length)];
+              const item = toys[Math.floor(Math.random() * toys.length)];
+              const start = QuestionEngine.randRange(20, 40, difficulty);
+              const spend = QuestionEngine.randRange(3, 11, difficulty);
+              const receive = QuestionEngine.randRange(5, 15, difficulty);
+              const finalVal = start - spend + receive;
+              return {
+                category: 'Tambah dan Tolak Wang',
+                questionText: `${name} ada wang saku RM${start}. Dia beli 1 ${item} berharga RM${spend}, kemudian mendapat wang saku tambahan RM${receive}. Berapakah wang ${name} sekarang?`,
+                items: [
+                  { name: item, price: `RM${spend}` }
+                ],
+                options: QuestionEngine.makeOptions(`RM${finalVal}`, [`RM${finalVal+2}`, `RM${Math.max(1, finalVal-2)}`, `RM${finalVal+4}`]),
+                correctAnswer: `RM${finalVal}`,
+                explanation: `Baki setelah beli ${item}: RM${start} - RM${spend} = RM${start-spend}. Ditambah RM${receive} bersamaan RM${finalVal}.`
+              };
+            }
+          ],
+          'darab': [
+            () => {
+              const multipliers = [2, 3, 4, 5, 10];
+              const a = multipliers[Math.floor(Math.random() * multipliers.length)];
+              const b = QuestionEngine.randRange(2, 9, 'mudah');
+              const ans = a * b;
+              return {
+                category: 'Darab Wang',
+                questionText: `Hitung pendaraban berikut:\n${a} x RM${b} = ?`,
+                cashVisuals: QuestionEngine.breakdownRinggit(b),
+                options: QuestionEngine.makeOptions(`RM${ans}`, [`RM${ans+a}`, `RM${Math.max(1, ans-a)}`, `RM${ans+2}`]),
+                correctAnswer: `RM${ans}`,
+                explanation: `${a} kali ganda RM${b} ialah RM${ans}.`
+              };
+            },
+            () => {
+              const name = names[Math.floor(Math.random() * names.length)];
+              const item = toys[Math.floor(Math.random() * toys.length)];
+              const qty = [2, 3, 4, 5][Math.floor(Math.random() * 4)];
+              const price = [2, 3, 5, 10][Math.floor(Math.random() * 4)];
+              const total = qty * price;
+              return {
+                category: 'Darab Wang',
+                questionText: `${name} beli ${qty} ${item}. Setiap 1 ${item} berharga RM${price}. Berapakah jumlah wang yang dibayarnya?`,
+                items: [
+                  { name: item, price: `RM${price}` }
+                ],
+                options: QuestionEngine.makeOptions(`RM${total}`, [`RM${total+price}`, `RM${Math.max(1, total-price)}`, `RM${total+2}`]),
+                correctAnswer: `RM${total}`,
+                explanation: `${qty} ${item} x RM${price} seunit berjumlah RM${total}.`
+              };
+            }
+          ],
+          'bahagi': [
+            () => {
+              const divisor = [2, 3, 4, 5, 10][Math.floor(Math.random() * 5)];
+              const quotient = QuestionEngine.randRange(2, 10, 'mudah');
+              const dividend = divisor * quotient;
+              return {
+                category: 'Bahagi Wang',
+                questionText: `Bahagikan wang berikut:\nRM${dividend} ÷ ${divisor} = ?`,
+                cashVisuals: QuestionEngine.breakdownRinggit(dividend),
+                options: QuestionEngine.makeOptions(`RM${quotient}`, [`RM${quotient+1}`, `RM${Math.max(1, quotient-1)}`, `RM${quotient+2}`]),
+                correctAnswer: `RM${quotient}`,
+                explanation: `RM${dividend} dibahagi saksama kepada ${divisor} kumpulan ialah RM${quotient} sebahagian.`
+              };
+            },
+            () => {
+              const name = names[Math.floor(Math.random() * names.length)];
+              const kids = [2, 3, 4, 5][Math.floor(Math.random() * 4)];
+              const each = [2, 5, 10][Math.floor(Math.random() * 3)];
+              const total = kids * each;
+              return {
+                category: 'Bahagi Wang',
+                questionText: `${name} mahu membahagikan wang berjumlah RM${total} secara sama rata kepada ${kids} rakan. Berapakah wang diterima setiap rakan?`,
+                options: QuestionEngine.makeOptions(`RM${each}`, [`RM${each+1}`, `RM${Math.max(1, each-1)}`, `RM${each+2}`]),
+                correctAnswer: `RM${each}`,
+                explanation: `Jumlah RM${total} dibahagi kepada ${kids} rakan bermakna setiap rakan dapat RM${each}.`
+              };
+            }
+          ],
+          'celik': [
+            () => {
+              return {
+                category: 'Celik Wang',
+                questionText: `Aina mahu membeli kasut sekolah baharu kerana kasut lamanya sudah koyak. Adakah membeli kasut sekolah ini dikategorikan sebagai Keperluan atau Kehendak?`,
+                options: QuestionEngine.makeOptions(`Keperluan`, [`Kehendak`, `Hadiah`, `Membazir`]),
+                correctAnswer: `Keperluan`,
+                explanation: `Keperluan ialah perkara asas penting yang wajib dipenuhi untuk selesa menjalani rutin harian.`
+              };
+            },
+            () => {
+              return {
+                category: 'Celik Wang',
+                questionText: `Danish mempunyai wang baki RM2. Manakah tindakan pengurusan wang terbaik untuk Danish lakukan?`,
+                items: [
+                  { name: 'tabung', price: '' }
+                ],
+                options: QuestionEngine.makeOptions(`Menyimpan wang tersebut ke dalam tabung`, [`Membeli robot mainan mewah`, `Membiarkan wang di atas lantai`, `Membeli gula-gula manis`]),
+                correctAnswer: `Menyimpan wang tersebut ke dalam tabung`,
+                explanation: `Menabung wang baki merupakan amalan bijak yang menjamin simpanan masa hadapan kita.`
+              };
+            },
+            () => {
+              return {
+                category: 'Celik Wang',
+                questionText: `Mengapakah setiap kanak-kanak digalakkan mencatat wang simpanan dan perbelanjaan mereka di dalam buku rekod?`,
+                options: QuestionEngine.makeOptions(`Supaya dapat merancang perbelanjaan & belajar menabung`, [`Supaya dapat menunjuk-nunjuk kepada rakan`, `Supaya wang terkumpul bertambah sendiri`, `Supaya buku nota cepat habis digunakan`]),
+                correctAnswer: `Supaya dapat merancang perbelanjaan & belajar menabung`,
+                explanation: `Buku rekod membantu kita melihat ke mana wang dibelanjakan serta mengelak daripada pembaziran.`
+              };
+            }
+          ]
+        };
+
+        const activeCategories = categories.filter(cat => generators[cat]);
+        if (activeCategories.length === 0) {
+          activeCategories.push('tambah');
+        }
+
+        let safetyCounter = 0;
+        while (questions.length < count && safetyCounter < 3000) {
+          safetyCounter++;
+          const randomCat = activeCategories[Math.floor(Math.random() * activeCategories.length)];
+          const generatorList = generators[randomCat];
+          const genFunc = generatorList[Math.floor(Math.random() * generatorList.length)];
+          
+          const q = genFunc();
+          
+          if (!generatedTexts.has(q.questionText)) {
+            generatedTexts.add(q.questionText);
+            questions.push(q);
+          }
+        }
+
+        return QuestionEngine.shuffle(questions);
+      },
+
+      randRange(min, max, diff) {
+        let factor = 1;
+        if (diff === 'sederhana') factor = 2;
+        if (diff === 'pro') factor = 4;
+        return (Math.floor(Math.random() * (max - min + 1)) + min) * factor;
+      },
+
+      makeOptions(correct, wrongList) {
+        const uniqueWrongs = Array.from(new Set(wrongList)).filter(w => w !== correct);
+        const selectedWrongs = QuestionEngine.shuffle(uniqueWrongs).slice(0, 3);
+        const options = [correct, ...selectedWrongs];
+        return QuestionEngine.shuffle(options);
+      },
+
+      shuffle(array) {
+        let currentIndex = array.length, randomIndex;
+        while (currentIndex !== 0) {
+          randomIndex = Math.floor(Math.random() * currentIndex);
+          currentIndex--;
+          [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+        }
+        return array;
+      }
+    };
+  </script>
+
+  <!-- Core Module Logic & UI Bridge -->
+  <script type="module">
+    // Direct, ultra-safe Local Storage tracing for GitHub (No Firebase config required)
+    const colorPalette = ["#ff9933", "#fad000", "#6acccc", "#e05194", "#ff8d85", "#eb96eb", "#7ecc49"];
+
+    // App State Configuration
+    const State = {
+      playerName: localStorage.getItem('kk_player_name') || '',
+      familyCode: localStorage.getItem('kk_family_code') || '',
+      selectedCategories: ['tambah'],
+      difficulty: 'mudah',
+      questionCount: 10,
+      mode: 'biasa',
+      questions: [],
+      currentIdx: 0,
+      correctCount: 0,
+      wrongCount: 0,
+      answersHistory: [],
+      timeRemaining: 120, // 2 minutes in Challenge Mode
+      timerInterval: null,
+      paletteIdx: 0
+    };
+
+    function showToast(text) {
+      const toast = document.getElementById('toast');
+      const toastText = document.getElementById('toast-text');
+      toastText.textContent = text;
+      toast.classList.remove('hidden');
+      setTimeout(() => {
+        toast.classList.add('opacity-100', 'scale-100');
+      }, 50);
+      
+      setTimeout(() => {
+        toast.classList.remove('opacity-100', 'scale-100');
+        setTimeout(() => toast.classList.add('hidden'), 300);
+      }, 3000);
+    }
+
+    function getNextPaletteColor() {
+      const color = colorPalette[State.paletteIdx];
+      State.paletteIdx = (State.paletteIdx + 1) % colorPalette.length;
+      return color;
+    }
+
+    // View Engine Controller
+    const ViewRouter = {
+      renderWelcome() {
+        clearInterval(State.timerInterval);
+        document.getElementById('game-header').classList.add('hidden');
+        
+        const content = document.getElementById('main-content');
+        content.innerHTML = `
+          <div class="text-center max-w-xl mx-auto py-2">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-slate-800 tracking-tight leading-none mb-1">
+              Dunia <span class="text-[#ff9933]">Wang</span> <span class="text-[#7ecc49]">Bijak</span>
+            </h1>
+            <p class="text-slate-500 font-bold mb-4 text-xs md:text-sm">Mari Berbelanja & Menabung Bersama-sama!</p>
+
+            ${Mascot.render('happy', State.playerName ? `Selamat kembali, <strong>${State.playerName}</strong>! Jom belajar cara mengira wang bersama Ciko!` : `Hai kawan! Masukkan nama anda di bawah untuk memulakan cabaran wang!`)}
+
+            <div class="bg-white border-4 border-slate-200 rounded-[2rem] p-5 md:p-6 shadow-sm flex flex-col gap-4 mt-2 text-left relative">
+              
+              <div class="absolute right-6 top-6 flex items-center gap-1 text-[10px] font-black uppercase tracking-wider">
+                <span id="connection-badge" class="text-blue-500 flex items-center gap-1">
+                  <i data-lucide="hard-drive" class="w-3.5 h-3.5"></i>
+                  Penyimpanan Peranti
+                </span>
+              </div>
+
+              <div>
+                <label class="block text-slate-600 font-extrabold mb-1.5 text-xs flex items-center gap-1 uppercase tracking-wider">
+                  <i data-lucide="user" class="w-4 h-4 text-[#e05194]"></i> Nama Pemain Cilik
+                </label>
+                <input type="text" id="input-name" value="${State.playerName}" placeholder="Masukkan Nama Anda..." class="w-full px-4 py-3 rounded-2xl border-4 border-slate-200 focus:outline-none focus:border-[#6acccc] font-extrabold text-slate-700 text-base transition duration-200">
+              </div>
+
+              <div>
+                <label class="block text-slate-600 font-extrabold mb-1.5 text-xs flex items-center gap-1 uppercase tracking-wider">
+                  <i data-lucide="users" class="w-4 h-4 text-[#ff9933]"></i> Kod Keluarga (Sangat berguna untuk menyemak markah!)
+                </label>
+                <div class="flex gap-2">
+                  <input type="text" id="input-family" value="${State.familyCode}" placeholder="Contoh: KELUARGA-KITA" class="flex-grow px-4 py-3 rounded-2xl border-4 border-slate-200 focus:outline-none focus:border-[#6acccc] font-extrabold text-slate-700 uppercase text-base transition duration-200">
+                  <button id="btn-generate-code" class="btn-3d bg-[#eb96eb] border-b-6 border-purple-500 text-white font-extrabold px-4 rounded-2xl text-xs active:translate-y-[4px]">Bina Kod</button>
+                </div>
+                <p class="text-[10px] text-slate-400 font-bold mt-1">Masukkan kod yang sama untuk menyemak sejarah perlawanan dan markah anak anda pada peranti ini.</p>
+              </div>
+
+              <button id="btn-start" class="btn-3d w-full bg-[#7ecc49] border-b-8 border-green-600 hover:bg-green-500 text-white font-black text-xl py-4 rounded-2xl tracking-wide mt-2">
+                MAIN SEKARANG! 🚀
+              </button>
+            </div>
+
+            <div id="family-history-panel" class="mt-6 pt-5 border-t-4 border-slate-100 text-left">
+              <div class="flex justify-between items-center mb-2.5">
+                <h3 class="text-lg font-black text-slate-700 flex items-center gap-1.5">
+                  <i data-lucide="award" class="text-[#fad000] w-6 h-6 animate-pulse"></i> Buku Sejarah Keluarga
+                </h3>
+                <span id="sync-status" class="text-[10px] bg-blue-50 text-blue-600 border border-blue-200 px-2.5 py-0.5 rounded-full font-black">Penyimpanan Peranti 💾</span>
+              </div>
+              
+              <div class="flex gap-2 mb-3">
+                <input type="text" id="input-search-family" placeholder="Masukkan Kod Keluarga..." class="flex-grow px-4 py-2 border-2 border-slate-200 rounded-xl font-bold uppercase text-slate-700 text-xs">
+                <button id="btn-search-history" class="btn-3d bg-[#6acccc] border-b-4 border-teal-600 text-white font-extrabold px-4 rounded-xl text-xs">Cari Rekod</button>
+              </div>
+
+              <div id="history-results" class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 max-h-44 overflow-y-auto">
+                <p class="text-slate-400 font-bold text-center text-xs py-3">Masukkan Kod Keluarga di atas untuk menyemak sejarah markah lepas.</p>
+              </div>
+            </div>
+          </div>
+        `;
+
+        lucide.createIcons();
+
+        document.getElementById('btn-generate-code').addEventListener('click', () => {
+          SoundFX.playClick();
+          const randomCode = "KINDER-" + Math.floor(1000 + Math.random() * 9000);
+          document.getElementById('input-family').value = randomCode;
+          showToast(`Kod keluarga baru: ${randomCode}`);
+        });
+
+        document.getElementById('btn-start').addEventListener('click', () => {
+          SoundFX.playClick();
+          const nameInput = document.getElementById('input-name').value.trim();
+          const familyInput = document.getElementById('input-family').value.trim().toUpperCase();
+
+          if (!nameInput) {
+            showToast("Sila masukkan nama pemain dahulu!");
+            return;
+          }
+
+          State.playerName = nameInput;
+          State.familyCode = familyInput;
+          localStorage.setItem('kk_player_name', nameInput);
+          localStorage.setItem('kk_family_code', familyInput);
+
+          ViewRouter.renderConfig();
+        });
+
+        document.getElementById('btn-search-history').addEventListener('click', () => {
+          SoundFX.playClick();
+          const code = document.getElementById('input-search-family').value.trim().toUpperCase();
+          if (!code) {
+            showToast("Sila isi Kod Keluarga dahulu!");
+            return;
+          }
+          ViewRouter.fetchFamilyScores(code);
+        });
+
+        if (State.familyCode) {
+          document.getElementById('input-search-family').value = State.familyCode;
+          ViewRouter.fetchFamilyScores(State.familyCode);
+        }
+      },
+
+      fetchFamilyScores(code) {
+        const resultsDiv = document.getElementById('history-results');
+        resultsDiv.innerHTML = `<div class="text-center py-4 text-slate-500 font-bold text-xs flex items-center justify-center gap-1 animate-pulse"><i data-lucide="loader" class="animate-spin w-4 h-4"></i> Menyemak sejarah...</div>`;
+        lucide.createIcons();
+
+        // 100% Solid LocalStorage Retrieval
+        const localHistory = JSON.parse(localStorage.getItem('kk_local_scores') || '[]');
+        const filteredLocal = localHistory
+          .filter(s => s.familyCode && s.familyCode.toUpperCase() === code)
+          .sort((a, b) => b.timestamp - a.timestamp);
+
+        ViewRouter.renderHistoryTable(filteredLocal);
+      },
+
+      renderHistoryTable(data) {
+        const resultsDiv = document.getElementById('history-results');
+        if (!data || data.length === 0) {
+          resultsDiv.innerHTML = `<p class="text-slate-400 font-bold text-center text-xs py-3">Tiada rekod permainan ditemui. Mulakan permainan pertama untuk cipta sejarah!</p>`;
+          return;
+        }
+
+        let html = `<div class="space-y-1.5">`;
+        data.forEach(item => {
+          const scorePercent = Math.round((item.score / item.totalQuestions) * 100);
+          let badgeColor = "bg-red-50 border-red-200 text-red-600";
+          if (scorePercent >= 80) badgeColor = "bg-green-50 border-green-200 text-[#7ecc49]";
+          else if (scorePercent >= 50) badgeColor = "bg-yellow-50 border-yellow-200 text-[#ff9933]";
+
+          html += `
+            <div class="flex items-center justify-between p-2.5 bg-white border border-slate-200 rounded-xl shadow-sm hover:border-[#6acccc] transition duration-150">
+              <div>
+                <div class="font-extrabold text-slate-800 text-xs">${item.playerName}</div>
+                <div class="text-[9px] text-slate-400 font-bold">${item.dateStr || 'Baru Selesai'}</div>
+                <div class="text-[9px] text-slate-500 font-bold uppercase tracking-wider">${item.difficulty} • Mode ${item.mode}</div>
+              </div>
+              <div class="text-right">
+                <span class="inline-block px-2.5 py-1 ${badgeColor} border-2 font-black text-xs rounded-full">
+                  ${item.score}/${item.totalQuestions} (${scorePercent}%)
+                </span>
+              </div>
+            </div>
+          `;
+        });
+        html += `</div>`;
+        resultsDiv.innerHTML = html;
+      },
+
+      renderConfig() {
+        const content = document.getElementById('main-content');
+        
+        const categories = [
+          { id: 'tambah', label: 'Tambah Wang ➕', desc: 'RM1 - RM100 & Syiling Sen', bg: '#ff9933' },
+          { id: 'tolak', label: 'Tolak Wang ➖', desc: 'Baki Belanja & Pembelian', bg: '#fad000' },
+          { id: 'tambahtolak', label: 'Tambah & Tolak 🧮', desc: 'Operasi Gabungan Wang', bg: '#6acccc' },
+          { id: 'darab', label: 'Darab Wang ✖️', desc: 'Sifir Gandaan Wang', bg: '#e05194' },
+          { id: 'bahagi', label: 'Bahagi Wang ➗', desc: 'Agihan Saksama Wang saku', bg: '#ff8d85' },
+          { id: 'celik', label: 'Celik Wang 💡', desc: 'Keperluan & Simpanan Bijak', bg: '#7ecc49' }
+        ];
+
+        let catHtml = `<div class="grid grid-cols-1 md:grid-cols-2 gap-3">`;
+        categories.forEach(c => {
+          const isChecked = State.selectedCategories.includes(c.id) ? 'checked' : '';
+          const isCurrentActive = State.selectedCategories.includes(c.id);
+          const activeBorderColor = isCurrentActive ? c.bg : '#e2e8f0';
+          
+          catHtml += `
+            <label class="category-card flex items-start gap-3 p-3.5 bg-white border-4 rounded-2xl cursor-pointer transition hover:scale-[1.01] active:scale-95 shadow-sm" style="border-color: ${activeBorderColor}">
+              <input type="checkbox" value="${c.id}" class="category-checkbox mt-1 w-5 h-5 rounded accent-slate-800" ${isChecked}>
+              <div>
+                <span class="block font-black text-sm md:text-base" style="color: ${c.bg}">${c.label}</span>
+                <span class="block text-[10px] text-slate-400 font-bold">${c.desc}</span>
+              </div>
+            </label>
+          `;
+        });
+        catHtml += `</div>`;
+
+        content.innerHTML = `
+          <div class="max-w-2xl mx-auto py-1">
+            <h2 class="text-3xl font-black text-slate-800 text-center mb-1">Pilih Cabaran Anda</h2>
+            <p class="text-slate-500 font-bold text-center text-xs md:text-sm mb-5">Sila pilih kategori pengurusan wang yang anda ingin kuasai!</p>
+            
+            <div class="space-y-5">
+              <div>
+                <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest mb-2 flex items-center gap-1">
+                  <i data-lucide="tag" class="w-4 h-4"></i> 1. Kategori Matematik Wang (Boleh pilih banyak)
+                </h3>
+                ${catHtml}
+              </div>
+
+              <div>
+                <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest mb-2 flex items-center gap-1">
+                  <i data-lucide="sliders" class="w-4 h-4"></i> 2. Tahap Kesukaran
+                </h3>
+                <div class="grid grid-cols-3 gap-3">
+                  ${['mudah', 'sederhana', 'pro'].map(level => {
+                    const isActive = State.difficulty === level;
+                    const activeStyle = isActive ? 'bg-[#6acccc] border-teal-600 text-white' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100';
+                    const icon = level === 'mudah' ? '⭐' : level === 'sederhana' ? '⭐⭐' : '👑';
+                    return `
+                      <button class="btn-diff btn-3d border-b-6 text-center py-3 rounded-2xl font-black uppercase text-xs ${activeStyle}" data-level="${level}">
+                        <div class="text-base">${icon}</div>
+                        <div>${level}</div>
+                      </button>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest mb-2 flex items-center gap-1">
+                    <i data-lucide="help-circle" class="w-4 h-4"></i> 3. Bilangan Soalan
+                  </h3>
+                  <div class="grid grid-cols-3 gap-2">
+                    ${[10, 25, 50].map(cnt => {
+                      const isActive = State.questionCount === cnt;
+                      const activeStyle = isActive ? 'bg-[#fad000] border-yellow-600 text-slate-800' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100';
+                      return `
+                        <button class="btn-count btn-3d border-b-6 text-center py-2.5 rounded-2xl font-black text-xs md:text-sm ${activeStyle}" data-count="${cnt}">
+                          ${cnt} Soalan
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+
+                <div>
+                  <h3 class="text-xs font-black text-slate-400 uppercase tracking-widest mb-2 flex items-center gap-1">
+                    <i data-lucide="zap" class="w-4 h-4"></i> 4. Mod Masa
+                  </h3>
+                  <div class="grid grid-cols-2 gap-2">
+                    ${['biasa', 'cabaran'].map(m => {
+                      const isActive = State.mode === m;
+                      const activeStyle = isActive ? 'bg-[#e05194] border-pink-700 text-white' : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-slate-100';
+                      const desc = m === 'biasa' ? 'Tiada had masa' : '2 minit sahaja';
+                      return `
+                        <button class="btn-mode btn-3d border-b-6 text-center py-2 rounded-2xl font-black uppercase text-xs ${activeStyle}" data-mode="${m}">
+                          <div>Mod ${m}</div>
+                          <div class="text-[8px] font-bold opacity-80">${desc}</div>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              </div>
+
+              ${Mascot.render('thinking', "Pastikan sekurang-kurangnya satu kategori dipilih sebelum kita menekan butang mula!")}
+
+              <div class="flex gap-4">
+                <button id="btn-config-back" class="btn-3d flex-1 bg-slate-300 border-b-6 border-slate-400 text-slate-700 font-extrabold text-base py-3.5 rounded-2xl">
+                  Kembali
+                </button>
+                <button id="btn-config-go" class="btn-3d flex-[2] bg-[#7ecc49] border-b-8 border-green-600 hover:bg-green-500 text-white font-black text-lg py-3.5 rounded-2xl shadow-md">
+                  Jom Mula! 🎉
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        lucide.createIcons();
+
+        const checkCards = document.querySelectorAll('.category-card');
+        checkCards.forEach(card => {
+          const checkbox = card.querySelector('.category-checkbox');
+          card.addEventListener('click', (e) => {
+            if (e.target !== checkbox) {
+              checkbox.checked = !checkbox.checked;
+            }
+            SoundFX.playClick();
+            
+            const checkedValues = Array.from(document.querySelectorAll('.category-checkbox:checked')).map(el => el.value);
+            State.selectedCategories = checkedValues;
+            
+            const colorsMap = { tambah: '#ff9933', tolak: '#fad000', tambahtolak: '#6acccc', darab: '#e05194', bahagi: '#ff8d85', celik: '#7ecc49' };
+            card.style.borderColor = checkbox.checked ? colorsMap[checkbox.value] : '#e2e8f0';
+          });
+        });
+
+        document.querySelectorAll('.btn-diff').forEach(btn => {
+          btn.addEventListener('click', () => {
+            SoundFX.playClick();
+            State.difficulty = btn.getAttribute('data-level');
+            ViewRouter.renderConfig();
+          });
+        });
+
+        document.querySelectorAll('.btn-count').forEach(btn => {
+          btn.addEventListener('click', () => {
+            SoundFX.playClick();
+            State.questionCount = parseInt(btn.getAttribute('data-count'));
+            ViewRouter.renderConfig();
+          });
+        });
+
+        document.querySelectorAll('.btn-mode').forEach(btn => {
+          btn.addEventListener('click', () => {
+            SoundFX.playClick();
+            State.mode = btn.getAttribute('data-mode');
+            ViewRouter.renderConfig();
+          });
+        });
+
+        document.getElementById('btn-config-back').addEventListener('click', () => {
+          SoundFX.playClick();
+          ViewRouter.renderWelcome();
+        });
+
+        document.getElementById('btn-config-go').addEventListener('click', () => {
+          SoundFX.playClick();
+          if (State.selectedCategories.length === 0) {
+            showToast("Sila pilih sekurang-kurangnya satu kategori belajar!");
+            return;
+          }
+          ViewRouter.startQuiz();
+        });
+      },
+
+      startQuiz() {
+        State.questions = QuestionEngine.generatePool(State.selectedCategories, State.difficulty, State.questionCount);
+        State.currentIdx = 0;
+        State.correctCount = 0;
+        State.wrongCount = 0;
+        State.answersHistory = [];
+        
+        document.getElementById('game-header').classList.remove('hidden');
+        ViewRouter.updateLiveHeader();
+        ViewRouter.renderQuestion();
+      },
+
+      updateLiveHeader() {
+        document.getElementById('progress-text').textContent = `Soalan ${State.currentIdx + 1} dari ${State.questionCount}`;
+        document.getElementById('val-correct').textContent = State.correctCount;
+        document.getElementById('val-wrong').textContent = State.wrongCount;
+        
+        const pct = Math.round((State.currentIdx / State.questionCount) * 100);
+        document.getElementById('live-percentage').textContent = `${pct}% Selesai`;
+
+        const dotsContainer = document.getElementById('progress-dots');
+        let dotsHtml = '';
+        for (let i = 0; i < State.questionCount; i++) {
+          let dotColorClass = "bg-slate-200 text-slate-400 border-slate-300";
+          let innerIcon = `<span class="text-[9px]">${i + 1}</span>`;
+
+          if (i < State.answersHistory.length) {
+            const resultItem = State.answersHistory[i];
+            if (resultItem.isCorrect) {
+              dotColorClass = "bg-[#7ecc49] text-white border-green-600 scale-110";
+              innerIcon = `<i data-lucide="check" class="w-3 h-3 stroke-[4]"></i>`;
+            } else {
+              dotColorClass = "bg-[#ff8d85] text-white border-red-600 scale-110";
+              innerIcon = `<i data-lucide="x" class="w-3 h-3 stroke-[4]"></i>`;
+            }
+          } else if (i === State.currentIdx) {
+            dotColorClass = "bg-[#fad000] text-slate-800 border-yellow-600 animate-pulse scale-125 z-10 shadow-md";
+            innerIcon = `<span class="text-[10px] font-black">${i + 1}</span>`;
+          }
+
+          dotsHtml += `
+            <div class="w-6 h-6 rounded-full border-2 flex items-center justify-center font-extrabold transition-all duration-300 ${dotColorClass}">
+              ${innerIcon}
+            </div>
+          `;
+        }
+        dotsContainer.innerHTML = dotsHtml;
+        lucide.createIcons();
+      },
+
+      renderQuestion() {
+        const content = document.getElementById('main-content');
+        const q = State.questions[State.currentIdx];
+        
+        if (!q) {
+          ViewRouter.renderFinalResult();
+          return;
+        }
+
+        ViewRouter.updateLiveHeader();
+        clearInterval(State.timerInterval);
+
+        let visualsHtml = '';
+        if (q.cashVisuals) {
+          visualsHtml += CashRenderer.renderCashList(q.cashVisuals);
+        }
+        
+        if (q.items && q.items.length > 0) {
+          visualsHtml += '<div class="flex gap-3.5 justify-center items-center my-3.5 flex-wrap">';
+          q.items.forEach(it => {
+            visualsHtml += ItemRenderer.drawItem(it.name, it.price);
+          });
+          visualsHtml += '</div>';
+        }
+
+        const optionsHtml = q.options.map(opt => {
+          const tabBg = getNextPaletteColor();
+          return `
+            <button class="btn-option btn-3d bg-white border-4 border-slate-200 font-extrabold text-slate-700 text-base md:text-lg py-3.5 px-4 rounded-2xl shadow-sm text-center transition duration-150 transform hover:-translate-y-0.5 active:translate-y-[4px]" 
+                    data-answer="${opt}" style="color: ${tabBg}; border-bottom-color: ${tabBg}ee; border-bottom-width: 6px;">
+              ${opt}
+            </button>
+          `;
+        }).join('');
+
+        let timerBarHtml = '';
+        if (State.mode === 'cabaran') {
+          State.timeRemaining = 120; // 2 minutes (120 seconds) as requested
+          timerBarHtml = `
+            <div class="w-full bg-slate-100 h-2 rounded-full overflow-hidden mb-3 border border-slate-200">
+              <div id="timer-bar" class="bg-[#ff8d85] h-full transition-all duration-1000 w-full"></div>
+            </div>
+          `;
+          
+          State.timerInterval = setInterval(() => {
+            State.timeRemaining--;
+            const p = (State.timeRemaining / 120) * 100;
+            const timerBar = document.getElementById('timer-bar');
+            if (timerBar) {
+              timerBar.style.width = `${p}%`;
+            }
+            
+            if (State.timeRemaining <= 10 && State.timeRemaining > 0) {
+              SoundFX.playTimerTick();
+            }
+
+            if (State.timeRemaining <= 0) {
+              clearInterval(State.timerInterval);
+              ViewRouter.handleAnswerSelection(null); 
+            }
+          }, 1000);
+        }
+
+        content.innerHTML = `
+          <div class="max-w-xl mx-auto py-1 flex flex-col justify-between">
+            
+            <div class="text-center mb-1">
+              <span class="bg-[#eb96eb]/20 text-[#e05194] px-4 py-1 rounded-full text-[10px] font-black tracking-wider uppercase">
+                ${q.category}
+              </span>
+            </div>
+
+            ${timerBarHtml}
+
+            <div class="bg-slate-50 border-4 border-slate-200 rounded-3xl p-5 text-center shadow-inner my-2 relative">
+              <p class="text-lg md:text-xl font-black text-slate-800 leading-snug whitespace-pre-line">${q.questionText}</p>
+              ${visualsHtml}
+            </div>
+
+            ${Mascot.render('thinking', "Ketik satu pilihan jawapan yang anda rasakan betul di bawah!")}
+
+            <div class="grid grid-cols-2 gap-3.5 mt-3">
+              ${optionsHtml}
+            </div>
+
+          </div>
+        `;
+
+        lucide.createIcons();
+
+        document.querySelectorAll('.btn-option').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const answer = btn.getAttribute('data-answer');
+            ViewRouter.handleAnswerSelection(answer);
+          });
+        });
+      },
+
+      handleAnswerSelection(selectedAnswer) {
+        clearInterval(State.timerInterval);
+        const q = State.questions[State.currentIdx];
+        const isCorrect = selectedAnswer === q.correctAnswer;
+
+        State.answersHistory.push({
+          questionText: q.questionText,
+          selectedAnswer: selectedAnswer || 'Masa Tamat (Tiada Jawapan)',
+          correctAnswer: q.correctAnswer,
+          isCorrect: isCorrect,
+          category: q.category,
+          explanation: q.explanation
+        });
+
+        if (isCorrect) {
+          State.correctCount++;
+          SoundFX.playCorrect();
+        } else {
+          State.wrongCount++;
+          SoundFX.playWrong();
+        }
+
+        const content = document.getElementById('main-content');
+        const feedbackTitle = isCorrect ? 'Hebat! Tepat Sekali!' : 'Sikit Lagi!';
+        const feedbackTitleColor = isCorrect ? 'text-[#7ecc49]' : 'text-[#ff8d85]';
+        const mascotMood = isCorrect ? 'correct' : 'wrong';
+
+        content.innerHTML = `
+          <div class="max-w-xl mx-auto py-4 text-center flex flex-col justify-center items-center">
+            
+            ${Mascot.render(mascotMood, isCorrect ? "Jawapan anda cemerlang! Anda semakin mahir!" : `Bukan begitu, jangan risau! Jawapan yang tepat ialah: <strong class="text-[#7ecc49]">${q.correctAnswer}</strong>.`)}
+            
+            <h2 class="text-3xl font-black ${feedbackTitleColor} tracking-tight mb-2 animate-bounce-short">${feedbackTitle}</h2>
+            
+            <div class="bg-slate-50 border-4 border-slate-200 rounded-2xl p-5 shadow-inner max-w-md w-full mb-5">
+              <p class="text-slate-400 font-extrabold text-[10px] uppercase tracking-widest mb-1.5 flex items-center gap-1 justify-center">
+                <i data-lucide="book-open" class="w-4 h-4"></i> Info & Tip Simpanan Bijak
+              </p>
+              <p class="text-slate-700 font-extrabold text-sm leading-relaxed">${q.explanation}</p>
+            </div>
+
+            <button id="btn-next" class="btn-3d w-full max-w-xs bg-[#7ecc49] border-b-8 border-green-600 hover:bg-green-500 text-white font-black text-lg py-3.5 rounded-2xl tracking-wider">
+              Langkah Seterusnya ➔
+            </button>
+          </div>
+        `;
+
+        lucide.createIcons();
+
+        document.getElementById('btn-next').addEventListener('click', () => {
+          SoundFX.playClick();
+          State.currentIdx++;
+          ViewRouter.renderQuestion();
+        });
+      },
+
+      renderFinalResult() {
+        document.getElementById('game-header').classList.add('hidden');
+        const content = document.getElementById('main-content');
+        
+        const finalScore = State.correctCount;
+        const total = State.questionCount;
+        const percentage = Math.round((finalScore / total) * 100);
+
+        let finalWord = "Syabas! Anda Bijak Wang!";
+        let starRating = "⭐⭐⭐";
+        let finalMascotMood = "correct";
+
+        if (percentage < 40) {
+          finalWord = "Teruskan latihan demi kejayaan!";
+          starRating = "⭐";
+          finalMascotMood = "wrong";
+        } else if (percentage < 80) {
+          finalWord = "Bagus sekali! Sikit sahaja lagi untuk capai rekod sempurna!";
+          starRating = "⭐⭐";
+          finalMascotMood = "happy";
+        }
+
+        const categoriesJoinedStr = State.selectedCategories.map(c => c.toUpperCase()).join(', ');
+        const scoreDoc = {
+          playerName: State.playerName,
+          familyCode: State.familyCode,
+          score: finalScore,
+          totalQuestions: total,
+          difficulty: State.difficulty,
+          mode: State.mode,
+          categoriesJoined: categoriesJoinedStr,
+          timestamp: Date.now(),
+          dateStr: new Date().toLocaleDateString('ms-MY', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+        };
+
+        ViewRouter.saveScoreToCloud(scoreDoc);
+
+        let analysisHtml = '';
+        State.answersHistory.forEach((hist, index) => {
+          const statusIcon = hist.isCorrect ? '✅' : '❌';
+          const statusBg = hist.isCorrect ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200';
+          analysisHtml += `
+            <div class="p-3 border-2 rounded-2xl ${statusBg} flex items-start gap-2.5">
+              <span class="text-lg">${statusIcon}</span>
+              <div class="text-left text-xs md:text-sm">
+                <span class="block text-[9px] text-slate-400 font-extrabold uppercase tracking-wider">Soalan ${index+1} • ${hist.category}</span>
+                <p class="font-extrabold text-slate-700 whitespace-pre-line my-0.5">${hist.questionText}</p>
+                <div class="flex flex-wrap gap-2 text-xs font-bold mt-1">
+                  <span class="bg-white/80 border border-slate-300 px-2 py-0.5 rounded text-slate-500">Anda Pilih: <strong>${hist.selectedAnswer}</strong></span>
+                  ${!hist.isCorrect ? `<span class="bg-green-100/60 border border-green-300 px-2 py-0.5 rounded text-green-700">Jawapan Betul: <strong>${hist.correctAnswer}</strong></span>` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        });
+
+        content.innerHTML = `
+          <div class="max-w-2xl mx-auto py-2 text-center">
+            
+            <div class="text-3xl mb-1">${starRating}</div>
+            <h2 class="text-3xl font-black text-slate-800 tracking-tight leading-none">Keputusan Sesi</h2>
+            <p class="text-[#ff9933] font-extrabold text-sm md:text-base">${finalWord}</p>
+
+            ${Mascot.render(finalMascotMood, `Keputusan anda telah direkod dengan selamat!`)}
+
+            <div class="bg-slate-50 border-4 border-slate-200 rounded-[2rem] p-5 shadow-sm flex flex-col md:flex-row gap-4 items-center justify-around my-4">
+              <div class="relative w-28 h-28 flex-shrink-0 flex items-center justify-center bg-white rounded-full border-8 border-[#7ecc49] shadow-md animate-pulse-soft">
+                <div class="text-center">
+                  <span class="block text-3xl font-black text-slate-800">${finalScore}/${total}</span>
+                  <span class="text-[9px] font-black text-[#7ecc49] tracking-widest">BETUL</span>
+                </div>
+              </div>
+
+              <div class="text-left space-y-1 text-xs md:text-sm">
+                <p class="font-bold text-slate-500">Nama Pemain: <strong class="text-slate-800">${State.playerName}</strong></p>
+                <p class="font-bold text-slate-500">Kod Keluarga: <strong class="text-[#e05194] uppercase">${State.familyCode || 'TIADA KOD'}</strong></p>
+                <p class="font-bold text-slate-500">Peratusan Markah: <strong class="text-slate-800">${percentage}%</strong></p>
+                <p class="font-bold text-slate-500">Kembara: <span class="bg-[#6acccc]/20 text-[#308181] px-2 py-0.5 rounded-full font-black text-[10px] uppercase">${State.difficulty} • ${State.mode}</span></p>
+              </div>
+            </div>
+
+            <div class="text-left mb-3">
+              <h3 class="text-base font-black text-slate-700 flex items-center gap-1">
+                <i data-lucide="line-chart" class="w-4.5 h-4.5 text-[#e05194]"></i> Prestasi & Pembetulan Soalan
+              </h3>
+            </div>
+
+            <div class="space-y-2.5 max-h-60 overflow-y-auto pr-1 border-2 border-slate-100 rounded-2xl p-2.5 bg-slate-50 mb-5">
+              ${analysisHtml}
+            </div>
+
+            <button id="btn-restart" class="btn-3d w-full bg-[#7ecc49] border-b-8 border-green-600 hover:bg-green-500 text-white font-black text-lg py-3.5 rounded-2xl">
+              Kembali ke Menu Utama 🔄
+            </button>
+          </div>
+        `;
+
+        lucide.createIcons();
+
+        document.getElementById('btn-restart').addEventListener('click', () => {
+          SoundFX.playClick();
+          ViewRouter.renderWelcome();
+        });
+      },
+
+      saveScoreToCloud(doc) {
+        // Instantly save to local storage as fallback and primary storage (Safe for GitHub Pages deployment)
+        const localHistory = JSON.parse(localStorage.getItem('kk_local_scores') || '[]');
+        localHistory.push(doc);
+        localStorage.setItem('kk_local_scores', JSON.stringify(localHistory));
+        console.log("Successfully saved score to local storage.");
+      }
+    };
+
+    window.addEventListener('DOMContentLoaded', () => {
+      ViewRouter.renderWelcome();
+
+      const modal = document.getElementById('modal-confirm');
+      const btnBack = document.getElementById('btn-back');
+      
+      btnBack.addEventListener('click', () => {
+        SoundFX.playClick();
+        modal.classList.remove('hidden');
+      });
+
+      document.getElementById('modal-cancel').addEventListener('click', () => {
+        SoundFX.playClick();
+        modal.classList.add('hidden');
+      });
+
+      document.getElementById('modal-yes').addEventListener('click', () => {
+        SoundFX.playClick();
+        modal.classList.add('hidden');
+        clearInterval(State.timerInterval);
+        ViewRouter.renderWelcome();
+      });
+    });
+  </script>
+</body>
+</html>
+
